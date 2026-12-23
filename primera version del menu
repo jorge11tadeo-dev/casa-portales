@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casa Portales</title>
+<style>
+body{font-family:Arial;margin:0;background:#f5efe5;color:#33251d}
+header{background:#4b2418;color:white;padding:25px;text-align:center}
+main{max-width:700px;margin:auto;padding:15px}
+.card{background:white;margin:10px 0;padding:15px;border-radius:10px}
+button{background:#7b3f24;color:white;border:0;padding:10px;border-radius:6px}
+input,select,textarea{width:100%;padding:10px;margin:6px 0;box-sizing:border-box}
+.price{float:right;font-weight:bold}
+</style>
+</head>
+<body>
+<header><h1>Casa Portales</h1><p>Menú digital</p></header>
+<main>
+<h2>Menú</h2><div id="menu"></div>
+<section class="card">
+<h2>Tu pedido</h2><div id="cart">No hay productos.</div>
+<label>Tipo de pedido</label>
+<select id="tipo" onchange="cambiarTipo()">
+<option value="mesa">Comer aquí</option><option value="llevar">Para llevar</option>
+</select>
+<input id="mesa" placeholder="Número de mesa obligatorio">
+<textarea id="notas" placeholder="Comentarios"></textarea>
+<button onclick="enviar()">Enviar pedido</button>
+<p id="msg"></p>
+</section>
+</main>
+<script>
+const URL="TU_URL_SUPABASE",KEY="TU_CLAVE_PUBLICA";
+const productos=[
+["León Rojo","Cervezas",39],["Corona","Cervezas",45],
+["Victoria","Cervezas",45],["Modelo Especial","Cervezas",50],
+["Michelada especial","Preparados",75],["Piña colada","Bebidas sin alcohol",60],
+["Agua fresca","Bebidas sin alcohol",35],["Limonada","Bebidas sin alcohol",45],
+["Tequila","Vinos y licores",70],["Mezcal","Vinos y licores",80],["Shot","Vinos y licores",60]
+];
+let carrito=[];
+function mostrar(){
+ menu.innerHTML=productos.map((p,i)=>`<div class="card"><b>${p[0]}</b>
+ <span class="price">$${p[2]}</span><br><small>${p[1]}</small>
+ <br><button onclick="agregar(${i})">Agregar</button></div>`).join("");
+ actualizar();
+}
+function agregar(i){carrito.push(productos[i]);actualizar()}
+function actualizar(){
+ cart.innerHTML=carrito.length?carrito.map((p,i)=>`${p[0]} - $${p[2]}
+ <button onclick="carrito.splice(${i},1);actualizar()">Quitar</button><br>`).join("")
+ :"No hay productos.";
+}
+function cambiarTipo(){mesa.required=tipo.value==="mesa";mesa.placeholder=tipo.value==="mesa"?"Número de mesa obligatorio":"Número de mesa (opcional)"}
+async function enviar(){
+ if(!carrito.length)return msg.textContent="Agrega al menos un producto.";
+ if(tipo.value==="mesa"&&!mesa.value.trim())return msg.textContent="Escribe el número de mesa.";
+ let total=carrito.reduce((s,p)=>s+p[2],0);
+ let r=await fetch(URL+"/rest/v1/orders",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"return=representation"},body:JSON.stringify({table_number:mesa.value,order_type:tipo.value,notes:notas.value,total,status:"nuevo"})});
+ if(!r.ok)return msg.textContent="No se pudo enviar. Revisa la URL y la clave.";
+ msg.textContent="Pedido enviado correctamente.";carrito=[];actualizar();
+}
+mostrar();cambiarTipo();
+</script>
+</body></html>
