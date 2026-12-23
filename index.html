@@ -58,7 +58,11 @@ async function enviar(){
  if(tipo.value==="mesa"&&!mesa.value.trim())return msg.textContent="Escribe el número de mesa.";
  let total=carrito.reduce((s,p)=>s+p[2],0);
  let r=await fetch(URL+"/rest/v1/pedidos",{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"return=representation"},body:JSON.stringify({table_number:mesa.value,order_type:tipo.value,notes:notas.value,total,status:"nuevo"})});
- if(!r.ok)return msg.textContent="No se pudo enviar. Revisa la URL y la clave.";
+ if(!r.ok)return msg.textContent="if(!r.ok){
+  const error=await r.text();
+  console.error(error);
+  return msg.textContent="Error: "+error;
+}";
  msg.textContent="Pedido enviado correctamente.";carrito=[];actualizar();
 }
 mostrar();cambiarTipo();
