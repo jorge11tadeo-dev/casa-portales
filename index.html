@@ -62,8 +62,16 @@ const total=pedido.reduce((s,p)=>s+p[2],0);
 const r=await fetch(URL+"/rest/v1/pedidos",{method:"POST",headers:{
 apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",
 Prefer:"return=representation"},body:JSON.stringify({
-table_number:mesa.value.trim(),order_type:tipo.value,notes:notas.value.trim(),
-total,status:"nuevo"})});
+  table_number:mesa.value.trim(),
+  order_type:tipo.value,
+  notes:notas.value.trim(),
+  total:total,
+  status:"nuevo",
+  items_text:pedido.map((p,i)=>
+    `${i+1}. ${p[0]} — $${p[2]}`
+  ).join("\n")
+})
+;
 if(!r.ok)return mensaje.textContent="Error: "+await r.text();
 mensaje.textContent="Pedido enviado correctamente.";pedido=[];actualizar();
 }
