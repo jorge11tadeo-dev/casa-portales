@@ -1,1 +1,117 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pedidos nuevos - Casa Portales</title>
+<style>
+body{margin:0;background:#f5efe5;color:#342218;font-family:Arial}
+header{background:#4b2418;color:white;padding:22px;text-align:center}
+h1{margin:0;color:#e6bd70}
+main{max-width:900px;margin:auto;padding:15px}
+.pedido{background:white;border-left:7px solid #b88635;border-radius:10px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0002}
+.nuevo{border-left-color:#c0392b}
+.dato{margin:6px 0}
+button{background:#7b3f24;color:white;border:0;border-radius:6px;padding:10px;margin:4px;cursor:pointer}
+.estado{font-weight:bold;color:#7b3f24}
+.vacio{text-align:center;background:white;padding:25px;border-radius:10px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Casa Portales</h1>
+<p>Panel de pedidos</p>
+</header>
+
+<main>
+<button onclick="cargarPedidos()">Actualizar pedidos</button>
+<button onclick="activarSonido()">Activar alerta</button>
+<div id="mensaje"></div>
+<div id="pedidos"></div>
+</main>
+
+<script>
+const URL="https://zvrlqtliajmnptaoylob.supabase.co";
+const KEY="sb_publishable_iUGIqMJ9PQTLK_YxQ70xTA_--AjO5hU";
+
+let ultimoId=null;
+let sonidoActivo=false;
+
+function activarSonido(){
+  sonidoActivo=true;
+  document.getElementById("mensaje").textContent="Alerta activada.";
+}
+
+function emitirAlerta(){
+  if(!sonidoActivo)return;
+  const audio=new Audio(
+    "data:audio/wav;base64,UklGRlYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUIAAAAA////AP///wD///8A////AP///wD///8A"
+  );
+  audio.play().catch(()=>{});
+}
+
+async function cargarPedidos(){
+  try{
+    const respuesta=await fetch(
+      URL+"/rest/v1/pedidos?select=*&order=created_at.desc",
+      {
+        headers:{
+          "apikey":KEY,
+          "Authorization":"Bearer "+KEY
+        }
+      }
+    );
+
+    if(!respuesta.ok){
+      document.getElementById("mensaje").textContent=
+        "Error: "+await respuesta.text();
+      return;
+    }
+
+    const pedidos=await respuesta.json();
+
+    if(pedidos.length && ultimoId && pedidos[0].id!==ultimoId){
+      emitirAlerta();
+      document.title="¡Nuevo pedido!";
+    }
+
+    if(pedidos.length){
+      ultimoId=pedidos[0].id;
+    }
+
+    mostrarPedidos(pedidos);
+  }catch(error){
+    document.getElementById("mensaje").textContent=
+      "No se pudo conectar con Supabase.";
+  }
+}
+
+function mostrarPedidos(lista){
+  const contenedor=document.getElementById("pedidos");
+
+  if(!lista.length){
+    contenedor.innerHTML='<div class="vacio">No hay pedidos todavía.</div>';
+    return;
+  }
+
+  contenedor.innerHTML=lista.map(p=>`
+    <section class="pedido ${p.status==="nuevo"?"nuevo":""}">
+      <h2>${p.status==="nuevo"?"🔔 ":""}Pedido</h2>
+      <div class="dato"><b>Mesa:</b> ${p.table_number||"Para llevar"}</div>
+      <div class="dato"><b>Tipo:</b> ${p.order_type}</div>
+      <div class="dato"><b>Total:</b> $${p.total}</div>
+      <div class="dato"><b>Comentarios:</b> ${p.notes||"Sin comentarios"}</div>
+      <div class="dato"><b>Estado:</b> <span class="estado">${p.status}</span></div>
+      <div class="dato"><b>Hora:</b> ${new Date(p.created_at).toLocaleString("es-MX")}</div>
+    </section>
+  `).join("");
+}
+
+cargarPedidos();
+setInterval(cargarPedidos,10000);
+</script>
+
+</body>
+</html>
 
