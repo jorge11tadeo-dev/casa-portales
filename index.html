@@ -5,167 +5,69 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Casa Portales</title>
 <style>
-body{font-family:Arial;margin:0;background:#f5efe5;color:#33251d}
-header{background:#4b2418;color:white;padding:25px;text-align:center}
-main{max-width:700px;margin:auto;padding:15px}
-.card{background:white;margin:10px 0;padding:15px;border-radius:10px}
-button{background:#7b3f24;color:white;border:0;padding:10px;margin:5px 0;border-radius:6px}
-input,select,textarea{width:100%;padding:10px;margin:6px 0;box-sizing:border-box}
-.price{float:right;font-weight:bold}
-#msg{font-weight:bold}
+*{box-sizing:border-box}body{margin:0;background:#f5efe5;color:#342218;font-family:Arial}
+header{padding:28px 18px;text-align:center;background:#4b2418;color:#fff}
+h1{margin:0;color:#e6bd70}main{max-width:700px;margin:auto;padding:15px}
+.card{background:#fff;border-radius:12px;padding:15px;margin:10px 0;box-shadow:0 2px 8px #0001}
+.price{float:right;font-weight:bold;color:#8b5b20}
+button{border:0;border-radius:7px;padding:10px 13px;background:#7b3f24;color:white;cursor:pointer}
+input,select,textarea{width:100%;padding:11px;margin:6px 0;border:1px solid #ccbda9;border-radius:7px}
+#mensaje{font-weight:bold}
 </style>
 </head>
 <body>
-
-<header>
-<h1>Casa Portales</h1>
-<p>Menú digital</p>
-</header>
-
+<header><h1>Casa Portales</h1><p>Menú digital</p></header>
 <main>
-<h2>Menú</h2>
-<div id="menu"></div>
-
+<h2>Nuestro menú</h2><div id="menu"></div>
 <section class="card">
-<h2>Tu pedido</h2>
-<div id="cart">No hay productos.</div>
-
-<label>Tipo de pedido</label>
+<h2>Tu pedido</h2><div id="carrito">No hay productos.</div>
 <select id="tipo">
 <option value="mesa">Comer aquí</option>
 <option value="llevar">Para llevar</option>
 </select>
-
 <input id="mesa" placeholder="Número de mesa obligatorio">
 <textarea id="notas" placeholder="Comentarios"></textarea>
-
-<button id="enviar">Enviar pedido</button>
-<p id="msg"></p>
+<button onclick="enviar()">Enviar pedido</button>
+<p id="mensaje"></p>
 </section>
 </main>
-
 <script>
 const URL="https://zvrlqtliajmnptaoylob.supabase.co";
 const KEY="sb_publishable_iUGIqMJ9PQTLK_YxQ70xTA_--AjO5hU";
-
 const productos=[
-["León Rojo","Cervezas",39],
-["Corona","Cervezas",45],
-["Victoria","Cervezas",45],
-["Modelo Especial","Cervezas",50],
-["Michelada especial","Preparados",75],
-["Piña colada","Bebidas sin alcohol",60],
-["Agua fresca","Bebidas sin alcohol",35],
-["Limonada","Bebidas sin alcohol",45],
-["Tequila","Vinos y licores",70],
-["Mezcal","Vinos y licores",80],
-["Shot","Vinos y licores",60]
+["León Rojo","Cervezas",39],["Corona","Cervezas",45],
+["Victoria","Cervezas",45],["Modelo Especial","Cervezas",50],
+["Michelada especial","Preparados",75],["Piña colada","Bebidas sin alcohol",60],
+["Agua fresca","Bebidas sin alcohol",35],["Limonada","Bebidas sin alcohol",45],
+["Tequila","Vinos y licores",70],["Mezcal","Vinos y licores",80],["Shot","Vinos y licores",60]
 ];
-
-let carrito=[];
-
-const menu=document.getElementById("menu");
-const cart=document.getElementById("cart");
-const tipo=document.getElementById("tipo");
-const mesa=document.getElementById("mesa");
-const notas=document.getElementById("notas");
-const msg=document.getElementById("msg");
-
+let pedido=[];
 function mostrar(){
-  menu.innerHTML=productos.map((p,i)=>`
-  <div class="card">
-    <b>${p[0]}</b>
-    <span class="price">$${p[2]}</span><br>
-    <small>${p[1]}</small><br>
-    <button onclick="agregar(${i})">Agregar</button>
-  </div>`).join("");
+menu.innerHTML=productos.map((p,i)=>`<div class="card"><b>${p[0]}</b>
+<span class="price">$${p[2]}</span><br><small>${p[1]}</small><br>
+<button onclick="agregar(${i})">Agregar</button></div>`).join("");
+actualizar();
 }
-
-function agregar(i){
-  carrito.push(productos[i]);
-  actualizar();
-}
-
+function agregar(i){pedido.push(productos[i]);actualizar()}
+function quitar(i){pedido.splice(i,1);actualizar()}
 function actualizar(){
-  if(!carrito.length){
-    cart.innerHTML="No hay productos.";
-    return;
-  }
-
-  cart.innerHTML=carrito.map((p,i)=>`
-  ${p[0]} - $${p[2]}
-  <button onclick="quitar(${i})">Quitar</button><br>`).join("");
+carrito.innerHTML=pedido.length?pedido.map((p,i)=>`${p[0]} — $${p[2]}
+<button onclick="quitar(${i})">Quitar</button><br>`).join(""):"No hay productos.";
 }
-
-function quitar(i){
-  carrito.splice(i,1);
-  actualizar();
-}
-
-function cambiarTipo(){
-  const obligatorio=tipo.value==="mesa";
-  mesa.required=obligatorio;
-  mesa.placeholder=obligatorio
-    ?"Número de mesa obligatorio"
-    :"Número de mesa (opcional)";
-}
-
-tipo.addEventListener("change",cambiarTipo);
-
-document.getElementById("enviar").addEventListener("click",enviar);
-
+tipo.onchange=()=>mesa.placeholder=tipo.value==="mesa"?"Número de mesa obligatorio":"Número de mesa (opcional)";
 async function enviar(){
-  if(!carrito.length){
-    msg.textContent="Agrega al menos un producto.";
-    return;
-  }
-
-  if(tipo.value==="mesa"&&!mesa.value.trim()){
-    msg.textContent="Escribe el número de mesa.";
-    return;
-  }
-
-  const total=carrito.reduce((s,p)=>s+p[2],0);
-
-  const datos={
-    table_number:mesa.value.trim(),
-    order_type:tipo.value,
-    notes:notas.value.trim(),
-    total:total,
-    status:"nuevo"
-  };
-
-  try{
-    const respuesta=await fetch(URL+"/rest/v1/pedidos",{
-      method:"POST",
-      headers:{
-        "apikey":KEY,
-        "Authorization":"Bearer "+KEY,
-        "Content-Type":"application/json",
-        "Prefer":"return=representation"
-      },
-      body:JSON.stringify(datos)
-    });
-
-    if(!respuesta.ok){
-      const error=await respuesta.text();
-      msg.textContent="Error de Supabase: "+error;
-      return;
-    }
-
-    msg.textContent="Pedido enviado correctamente.";
-    carrito=[];
-    actualizar();
-    notas.value="";
-    mesa.value="";
-  }catch(error){
-    msg.textContent="No se pudo conectar con Supabase.";
-  }
+if(!pedido.length)return mensaje.textContent="Agrega un producto.";
+if(tipo.value==="mesa"&&!mesa.value.trim())return mensaje.textContent="Escribe el número de mesa.";
+const total=pedido.reduce((s,p)=>s+p[2],0);
+const r=await fetch(URL+"/rest/v1/pedidos",{method:"POST",headers:{
+apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",
+Prefer:"return=representation"},body:JSON.stringify({
+table_number:mesa.value.trim(),order_type:tipo.value,notes:notas.value.trim(),
+total,status:"nuevo"})});
+if(!r.ok)return mensaje.textContent="Error: "+await r.text();
+mensaje.textContent="Pedido enviado correctamente.";pedido=[];actualizar();
 }
-
 mostrar();
-cambiarTipo();
 </script>
 </body>
 </html>
-
