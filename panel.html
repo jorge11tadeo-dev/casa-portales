@@ -3,18 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pedidos nuevos - Casa Portales</title>
+<title>Pedidos - Casa Portales</title>
 <style>
 body{margin:0;background:#f5efe5;color:#342218;font-family:Arial}
-header{background:#4b2418;color:white;padding:22px;text-align:center}
+header{background:#4b2418;color:white;text-align:center;padding:22px}
 h1{margin:0;color:#e6bd70}
 main{max-width:900px;margin:auto;padding:15px}
 .pedido{background:white;border-left:7px solid #b88635;border-radius:10px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0002}
 .nuevo{border-left-color:#c0392b}
-.dato{margin:6px 0}
 button{background:#7b3f24;color:white;border:0;border-radius:6px;padding:10px;margin:4px;cursor:pointer}
-.estado{font-weight:bold;color:#7b3f24}
-.vacio{text-align:center;background:white;padding:25px;border-radius:10px}
+pre{white-space:pre-wrap;background:#f5efe5;padding:10px;border-radius:6px}
+#mensaje{font-weight:bold}
 </style>
 </head>
 <body>
@@ -26,25 +25,25 @@ button{background:#7b3f24;color:white;border:0;border-radius:6px;padding:10px;ma
 
 <main>
 <button onclick="cargarPedidos()">Actualizar pedidos</button>
-<button onclick="activarSonido()">Activar alerta</button>
-<div id="mensaje"></div>
+<button onclick="activarAlerta()">Activar alerta</button>
+<p id="mensaje"></p>
 <div id="pedidos"></div>
 </main>
 
 <script>
-const URL="https://zvrlqtliajmnptaoylob.supabase.co";
-const KEY="sb_publishable_iUGIqMJ9PQTLK_YxQ70xTA_--AjO5hU";
+const URL="TU_URL_SUPABASE";
+const KEY="TU_CLAVE_PUBLICA";
 
 let ultimoId=null;
-let sonidoActivo=false;
+let alertaActiva=false;
 
-function activarSonido(){
-  sonidoActivo=true;
+function activarAlerta(){
+  alertaActiva=true;
   document.getElementById("mensaje").textContent="Alerta activada.";
 }
 
-function emitirAlerta(){
-  if(!sonidoActivo)return;
+function sonido(){
+  if(!alertaActiva)return;
   const audio=new Audio(
     "data:audio/wav;base64,UklGRlYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUIAAAAA////AP///wD///8A////AP///wD///8A"
   );
@@ -69,18 +68,16 @@ async function cargarPedidos(){
       return;
     }
 
-    const pedidos=await respuesta.json();
+    const lista=await respuesta.json();
 
-    if(pedidos.length && ultimoId && pedidos[0].id!==ultimoId){
-      emitirAlerta();
+    if(lista.length && ultimoId && lista[0].id!==ultimoId){
+      sonido();
       document.title="¡Nuevo pedido!";
     }
 
-    if(pedidos.length){
-      ultimoId=pedidos[0].id;
-    }
+    if(lista.length)ultimoId=lista[0].id;
+    mostrarPedidos(lista);
 
-    mostrarPedidos(pedidos);
   }catch(error){
     document.getElementById("mensaje").textContent=
       "No se pudo conectar con Supabase.";
@@ -91,19 +88,21 @@ function mostrarPedidos(lista){
   const contenedor=document.getElementById("pedidos");
 
   if(!lista.length){
-    contenedor.innerHTML='<div class="vacio">No hay pedidos todavía.</div>';
+    contenedor.innerHTML="<p>No hay pedidos.</p>";
     return;
   }
 
   contenedor.innerHTML=lista.map(p=>`
     <section class="pedido ${p.status==="nuevo"?"nuevo":""}">
-      <h2>${p.status==="nuevo"?"🔔 ":""}Pedido</h2>
-      <div class="dato"><b>Mesa:</b> ${p.table_number||"Para llevar"}</div>
-      <div class="dato"><b>Tipo:</b> ${p.order_type}</div>
-      <div class="dato"><b>Total:</b> $${p.total}</div>
-      <div class="dato"><b>Comentarios:</b> ${p.notes||"Sin comentarios"}</div>
-      <div class="dato"><b>Estado:</b> <span class="estado">${p.status}</span></div>
-      <div class="dato"><b>Hora:</b> ${new Date(p.created_at).toLocaleString("es-MX")}</div>
+      <h2>${p.status==="nuevo"?"🔔 ":""}Pedido nuevo</h2>
+      <p><b>Mesa:</b> ${p.table_number||"Para llevar"}</p>
+      <p><b>Tipo:</b> ${p.order_type}</p>
+      <p><b>Productos:</b></p>
+      <pre>${p.items_text||"Este pedido no tiene productos guardados."}</pre>
+      <p><b>Total:</b> $${p.total}</p>
+      <p><b>Comentarios:</b> ${p.notes||"Sin comentarios"}</p>
+      <p><b>Estado:</b> ${p.status}</p>
+      <p><b>Hora:</b> ${new Date(p.created_at).toLocaleString("es-MX")}</p>
     </section>
   `).join("");
 }
@@ -114,4 +113,3 @@ setInterval(cargarPedidos,10000);
 
 </body>
 </html>
-
