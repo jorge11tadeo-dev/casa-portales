@@ -1,5 +1,234 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Casa Portales</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f7efe2;color:#38231d;font-family:Georgia,serif}header{background:#4b1825;text-align:center;color:#e8c477;padding:22px;border-bottom:4px solid #b98a3d}.logo{width:120px;max-height:120px;object-fit:contain}.marca{font-size:25px;letter-spacing:4px}nav,.sub{display:flex;gap:8px;overflow:auto;padding:12px;background:#fff;position:sticky;top:0;z-index:2}button{border:0;border-radius:20px;padding:10px 14px;background:#6d2733;color:white;white-space:nowrap}.sub button{background:#ead9bc;color:#4b1825}main{max-width:850px;margin:auto;padding:15px}.tarjeta{background:#fff;margin:12px 0;padding:12px;border-radius:12px;box-shadow:0 3px 12px #0002}.tarjeta img{width:100%;height:150px;object-fit:cover;border-radius:9px}.tarjeta h3{margin:8px 0;color:#4b1825}.precio{float:right;color:#98702e;font-weight:bold}input,select,textarea{width:100%;padding:11px;margin:6px 0;border:1px solid #cbb99d;border-radius:7px}.total{font-size:20px;font-weight:bold;color:#6d2733}#msg{font-weight:bold}
-</style></head><body><header><img class="logo" src="logo-casa-portales.jpeg"><div class="marca">CASA PORTALES</div><p>Tradición, sabor y elegancia zacatecana</p></header><nav><button onclick="sub('bebidas')">Bebidas</button><button onclick="sub('comidas')">Comidas</button></nav><div id="sub" class="sub"></div><main><h2 id="titulo">Bebidas</h2><div id="menu"></div><section class="tarjeta"><h2>Tu pedido</h2><div id="carrito">No hay productos.</div><p id="total" class="total">$0</p><select id="tipo"><option value="mesa">Comer aquí</option><option value="llevar">Para llevar</option></select><input id="mesa" placeholder="Número de mesa obligatorio"><textarea id="notas" placeholder="Comentarios especiales"></textarea><button onclick="enviar()">Enviar pedido</button><p id="msg"></p></section></main><script>
-const URL="TU_URL_ACTUAL",KEY="TU_CLAVE_ACTUAL",imgs={bebidas:"https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=800",comidas:"https://images.unsplash.com/photo-1547592180-85f173990554?w=800"};let pedido=[],grupo="bebidas",subgrupo="Con alcohol";const datos={bebidas:{title:"Bebidas",subs:["Con alcohol","Refrescantes","Preparados"],items:[["Mezcal","Con alcohol",80],["Shot","Con alcohol",60],["Agua fresca","Refrescantes",35],["Limonada","Refrescantes",45],["Michelada especial","Preparados",75],["Piña colada","Preparados",60]]},comidas:{title:"Comidas",subs:["Entradas","Tostadas","Platos fuertes"],items:[["Tostada especial","Entradas",85],["Tostada de ceviche","Tostadas",95],["Hamburguesa Casa Portales","Platos fuertes",140],["Tabla para compartir","Platos fuertes",180]]}};function sub(g){grupo=g;subgrupo=datos[g].subs[0];titulo.textContent=datos[g].title;sub.innerHTML=datos[g].subs.map(x=>`<button onclick="fil('${x}')">${x}</button>`).join("");fil(subgrupo)}function fil(s){subgrupo=s;menu.innerHTML=datos[grupo].items.filter(x=>x[1]==s).map((x,i)=>`<article class="tarjeta"><img src="${imgs[grupo]}"><span class="precio">$${x[2]}</span><h3>${x[0]}</h3><small>${x[1]}</small><br><button onclick="add(${datos[grupo].items.indexOf(x)})">Agregar</button></article>`).join("")}function add(i){pedido.push(datos[grupo].items[i]);act()}function quit(i){pedido.splice(i,1);act()}function act(){carrito.innerHTML=pedido.length?pedido.map((p,i)=>`${p[0]} — $${p[2]} <button onclick="quit(${i})">Quitar</button><br>`).join(""):"No hay productos.";total.textContent="$"+pedido.reduce((a,p)=>a+p[2],0)}async function enviar(){if(!pedido.length)return msg.textContent="Agrega un producto.";if(tipo.value=="mesa"&&!mesa.value.trim())return msg.textContent="Escribe tu número de mesa.";let t=pedido.reduce((a,p)=>a+p[2],0),items_text=pedido.map((p,i)=>`${i+1}. ${p[0]} - $${p[2]}`).join("\n"),r=await fetch(URL+"/rest/v1/pedidos",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({table_number:mesa.value.trim(),order_type:tipo.value,notes:notas.value.trim(),total:t,status:"nuevo",items_text})});msg.textContent=r.ok?"Pedido enviado correctamente.":"Error: "+await r.text();if(r.ok){pedido=[];act()}}sub("bebidas");act();
-</script></body></html>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casa Portales</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7efe2;color:#39231d;font-family:Georgia,serif}
+header{background:#4b1825;color:#e8c477;text-align:center;padding:24px;border-bottom:4px solid #b98a3d}
+.logo{width:120px;max-height:120px;object-fit:contain}
+.marca{font-size:26px;letter-spacing:4px}
+nav,.sub{display:flex;gap:8px;overflow:auto;padding:12px;background:white;position:sticky;top:0;z-index:5}
+button{border:0;border-radius:8px;padding:10px 14px;background:#6d2733;color:white}
+nav button{border-radius:20px}
+.sub button{background:#ead9bc;color:#4b1825}
+main{max-width:850px;margin:auto;padding:15px}
+h2{color:#4b1825}
+.card{background:white;border-radius:12px;padding:14px;margin:12px 0;box-shadow:0 3px 12px #0002}
+.producto{display:flex;gap:12px;align-items:center}
+.producto img{width:105px;height:90px;object-fit:cover;border-radius:9px}
+.producto h3{margin:0;color:#4b1825}
+.precio{margin-left:auto;color:#98702e;font-weight:bold}
+input,select,textarea{width:100%;padding:11px;margin:7px 0;border:1px solid #cbb99d;border-radius:7px}
+.total{font-size:20px;font-weight:bold;color:#6d2733}
+#mensaje{font-weight:bold}
+</style>
+</head>
+
+<body>
+
+<header>
+<img class="logo" src="logo-casa-portales.jpeg" alt="Casa Portales">
+<div class="marca">CASA PORTALES</div>
+<p>Tradición, sabor y elegancia zacatecana</p>
+</header>
+
+<nav>
+<button onclick="abrir('bebidas')">Bebidas</button>
+<button onclick="abrir('comidas')">Comidas</button>
+</nav>
+
+<div id="sub" class="sub"></div>
+
+<main>
+<h2 id="titulo">Bebidas</h2>
+<div id="menu"></div>
+
+<section class="card">
+<h2>Tu pedido</h2>
+<div id="carrito">No hay productos.</div>
+<p id="total" class="total">$0</p>
+
+<select id="tipo">
+<option value="mesa">Comer aquí</option>
+<option value="llevar">Para llevar</option>
+</select>
+
+<input id="mesa" placeholder="Número de mesa obligatorio">
+<textarea id="notas" placeholder="Comentarios especiales"></textarea>
+<button onclick="enviar()">Enviar pedido</button>
+<p id="mensaje"></p>
+</section>
+</main>
+
+<script>
+const URL="https://zvrlqtliajmnptaoylob.supabase.co";
+const KEY="sb_publishable_iUGIqMJ9PQTLK_YxQ70xTA_--AjO5hU";
+
+const imagenes={
+bebidas:"https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=500",
+comidas:"https://images.unsplash.com/photo-1547592180-85f173990554?w=500"
+};
+
+const menuDatos={
+bebidas:{
+nombre:"Bebidas",
+sub:["Con alcohol","Refrescantes","Preparados","Cervezas","Vinos y licores"],
+productos:[
+["Mezcal","Con alcohol",80],
+["Shot","Con alcohol",60],
+["Tequila","Con alcohol",70],
+["Agua fresca","Refrescantes",35],
+["Limonada","Refrescantes",45],
+["Piña colada","Refrescantes",60],
+["Michelada especial","Preparados",75],
+["Cerveza preparada","Preparados",60],
+["León Rojo","Cervezas",39],
+["Corona","Cervezas",45],
+["Victoria","Cervezas",45],
+["Modelo Especial","Cervezas",50]
+]
+},
+comidas:{
+nombre:"Comidas",
+sub:["Entradas","Botanas","Tostadas","Platos fuertes","Postres"],
+productos:[
+["Tostada especial","Entradas",85],
+["Guacamole","Entradas",75],
+["Papas sazonadas","Botanas",65],
+["Alitas","Botanas",120],
+["Tostada de ceviche","Tostadas",95],
+["Tostada de camarón","Tostadas",110],
+["Hamburguesa Casa Portales","Platos fuertes",140],
+["Tabla para compartir","Platos fuertes",180],
+["Postre de la casa","Postres",70]
+]
+}
+};
+
+let grupo="bebidas";
+let filtro="Con alcohol";
+let pedido=[];
+
+const menu=document.getElementById("menu");
+const sub=document.getElementById("sub");
+const carrito=document.getElementById("carrito");
+const total=document.getElementById("total");
+const tipo=document.getElementById("tipo");
+const mesa=document.getElementById("mesa");
+const notas=document.getElementById("notas");
+const mensaje=document.getElementById("mensaje");
+
+function abrir(nombre){
+grupo=nombre;
+filtro=menuDatos[nombre].sub[0];
+document.getElementById("titulo").textContent=menuDatos[nombre].nombre;
+sub.innerHTML=menuDatos[nombre].sub.map(x=>
+`<button onclick="filtrar('${x}')">${x}</button>`).join("");
+filtrar(filtro);
+}
+
+function filtrar(nombre){
+filtro=nombre;
+menu.innerHTML=menuDatos[grupo].productos
+.filter(p=>p[1]===nombre)
+.map(p=>`
+<div class="card producto">
+<img src="${imagenes[grupo]}" alt="${p[0]}">
+<div>
+<h3>${p[0]}</h3>
+<small>${p[1]}</small>
+<br>
+<button onclick="agregar('${p[0]}','${p[1]}',${p[2]})">Agregar</button>
+</div>
+<span class="precio">$${p[2]}</span>
+</div>`).join("");
+}
+
+function agregar(nombre,categoria,precio){
+pedido.push({nombre,categoria,precio});
+actualizar();
+}
+
+function quitar(i){
+pedido.splice(i,1);
+actualizar();
+}
+
+function actualizar(){
+carrito.innerHTML=pedido.length
+?pedido.map((p,i)=>`${p.nombre} — $${p.precio}
+<button onclick="quitar(${i})">Quitar</button><br>`).join("")
+:"No hay productos.";
+
+total.textContent="$"+pedido.reduce((s,p)=>s+p.precio,0);
+}
+
+tipo.onchange=()=>{
+mesa.placeholder=tipo.value==="mesa"
+?"Número de mesa obligatorio"
+:"Número de mesa opcional";
+};
+
+async function enviar(){
+if(!pedido.length){
+mensaje.textContent="Agrega un producto.";
+return;
+}
+
+if(tipo.value==="mesa"&&!mesa.value.trim()){
+mensaje.textContent="Escribe el número de mesa.";
+return;
+}
+
+const totalPedido=pedido.reduce((s,p)=>s+p.precio,0);
+
+const productosTexto=pedido.map((p,i)=>
+`${i+1}. ${p.nombre} - $${p.precio}`
+).join("\n");
+
+try{
+const respuesta=await fetch(URL+"/rest/v1/pedidos",{
+method:"POST",
+headers:{
+"apikey":KEY,
+"Authorization":"Bearer "+KEY,
+"Content-Type":"application/json",
+"Prefer":"return=representation"
+},
+body:JSON.stringify({
+table_number:mesa.value.trim(),
+order_type:tipo.value,
+notes:notas.value.trim(),
+total:totalPedido,
+status:"nuevo",
+items_text:productosTexto
+})
+});
+
+if(!respuesta.ok){
+mensaje.textContent="Error: "+await respuesta.text();
+return;
+}
+
+mensaje.textContent="Pedido enviado correctamente.";
+pedido=[];
+actualizar();
+mesa.value="";
+notas.value="";
+
+}catch(error){
+mensaje.textContent="No se pudo conectar con el servidor.";
+}
+}
+
+abrir("bebidas");
+actualizar();
+</script>
+
+</body>
+</html>
+
