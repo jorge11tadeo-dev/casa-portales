@@ -12,7 +12,7 @@ main{max-width:900px;margin:auto;padding:15px}
 .pedido{background:white;border-left:7px solid #b88635;border-radius:10px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0002}
 .nuevo{border-left-color:#c0392b}
 button{background:#7b3f24;color:white;border:0;border-radius:6px;padding:10px;margin:4px;cursor:pointer}
-pre{white-space:pre-wrap;background:#f5efe5;padding:10px;border-radius:6px}
+.productos{white-space:pre-wrap;background:#f5efe5;padding:12px;border-radius:6px}
 #mensaje{font-weight:bold}
 </style>
 </head>
@@ -34,71 +34,51 @@ pre{white-space:pre-wrap;background:#f5efe5;padding:10px;border-radius:6px}
 const URL="https://zvrlqtliajmnptaoylob.supabase.co";
 const KEY="sb_publishable_iUGIqMJ9PQTLK_YxQ70xTA_--AjO5hU";
 
-let ultimoId=null;
 let alertaActiva=false;
+let ultimoId=null;
 
 function activarAlerta(){
   alertaActiva=true;
-  document.getElementById("mensaje").textContent="Alerta activada.";
+  mensaje.textContent="Alerta activada.";
 }
 
-function sonido(){
+function hacerSonido(){
   if(!alertaActiva)return;
   const audio=new Audio(
-    "data:audio/wav;base64,UklGRlYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUIAAAAA////AP///wD///8A////AP///wD///8A"
+    "data:audio/wav;base64,UklGRlYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUIAAAAA////AP///wD///8A"
   );
   audio.play().catch(()=>{});
 }
 
 async function cargarPedidos(){
-  try{
-    const respuesta=await fetch(
-      URL+"/rest/v1/pedidos?select=*&order=created_at.desc",
-      {
-        headers:{
-          "apikey":KEY,
-          "Authorization":"Bearer "+KEY
-        }
+  const respuesta=await fetch(
+    URL+"/rest/v1/pedidos?select=*&order=created_at.desc",
+    {
+      headers:{
+        "apikey":KEY,
+        "Authorization":"Bearer "+KEY
       }
-    );
-
-    if(!respuesta.ok){
-      document.getElementById("mensaje").textContent=
-        "Error: "+await respuesta.text();
-      return;
     }
+  );
 
-    const lista=await respuesta.json();
+  const lista=await respuesta.json();
 
-    if(lista.length && ultimoId && lista[0].id!==ultimoId){
-      sonido();
-      document.title="¡Nuevo pedido!";
-    }
-
-    if(lista.length)ultimoId=lista[0].id;
-    mostrarPedidos(lista);
-
-  }catch(error){
-    document.getElementById("mensaje").textContent=
-      "No se pudo conectar con Supabase.";
-  }
-}
-
-function mostrarPedidos(lista){
-  const contenedor=document.getElementById("pedidos");
-
-  if(!lista.length){
-    contenedor.innerHTML="<p>No hay pedidos.</p>";
-    return;
+  if(lista.length && ultimoId && lista[0].id!==ultimoId){
+    hacerSonido();
+    document.title="¡Nuevo pedido!";
   }
 
-  contenedor.innerHTML=lista.map(p=>`
+  if(lista.length)ultimoId=lista[0].id;
+
+  pedidos.innerHTML=lista.map(p=>`
     <section class="pedido ${p.status==="nuevo"?"nuevo":""}">
-      <h2>${p.status==="nuevo"?"🔔 ":""}Pedido nuevo</h2>
+      <h2>🔔 Pedido</h2>
       <p><b>Mesa:</b> ${p.table_number||"Para llevar"}</p>
       <p><b>Tipo:</b> ${p.order_type}</p>
+
       <p><b>Productos:</b></p>
-      <pre>${p.items_text||"Este pedido no tiene productos guardados."}</pre>
+      <div class="productos">${p.items_text||"Sin productos registrados"}</div>
+
       <p><b>Total:</b> $${p.total}</p>
       <p><b>Comentarios:</b> ${p.notes||"Sin comentarios"}</p>
       <p><b>Estado:</b> ${p.status}</p>
