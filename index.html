@@ -1,164 +1,44 @@
-<!doctype html>
-<html lang="es">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="es"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Casa Portales</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#f5efe5;color:#342218;font-family:Arial}
-header{padding:28px 15px;text-align:center;background:#4b2418;color:white}
-h1{margin:0;color:#e6bd70}
-main{max-width:700px;margin:auto;padding:15px}
-.card{background:white;border-radius:12px;padding:15px;margin:10px 0;box-shadow:0 2px 8px #0002}
-.price{float:right;color:#8b5b20;font-weight:bold}
-button{border:0;border-radius:7px;padding:10px 13px;margin:5px 0;background:#7b3f24;color:white}
-input,select,textarea{width:100%;padding:11px;margin:6px 0;border:1px solid #ccbda9;border-radius:7px}
-#mensaje{font-weight:bold}
-</style>
-</head>
-<body>
-
+*{box-sizing:border-box}body{margin:0;background:#f7f0e4;color:#33221b;font-family:Georgia,serif}
+header{background:#4b1825;color:#e9c477;text-align:center;padding:28px 15px;border-bottom:4px solid #b98a3d}
+.logo{width:95px;height:95px;object-fit:contain}.marca{font-size:28px;letter-spacing:4px;margin:8px}
+nav{display:flex;gap:8px;overflow:auto;padding:14px;background:#fff;position:sticky;top:0;z-index:2}
+nav button{white-space:nowrap;border:1px solid #b98a3d;background:#fff;color:#4b1825;border-radius:20px;padding:9px 14px}
+main{max-width:850px;margin:auto;padding:16px}.titulo{text-align:center;color:#4b1825}
+.card,.pedido{background:#fff;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 3px 12px #0002}
+.card h3{margin:0;color:#4b1825}.cat{color:#98702e;font-size:13px}.precio{float:right;color:#98702e;font-weight:bold}
+button{border:0;border-radius:7px;padding:10px 14px;background:#6d2733;color:#fff;margin-top:9px}
+input,select,textarea{width:100%;padding:12px;margin:7px 0;border:1px solid #cbb99d;border-radius:7px}
+#carrito{border-top:1px solid #ddd;padding-top:10px}.total{font-size:20px;font-weight:bold;color:#6d2733}
+</style></head><body>
 <header>
-<h1>Casa Portales</h1>
-<p>Menú digital</p>
+<img class="logo" src="https://i.imgur.com/6QJQ6YQ.png">
+<div class="marca">CASA PORTALES</div><div>Tradición, sabor y elegancia zacatecana</div>
 </header>
-
-<main>
-<h2>Nuestro menú</h2>
-<div id="menu"></div>
-
-<section class="card">
-<h2>Tu pedido</h2>
-<div id="carrito">No hay productos.</div>
-
-<select id="tipo">
-<option value="mesa">Comer aquí</option>
-<option value="llevar">Para llevar</option>
-</select>
-
+<nav id="nav"></nav><main><h2 class="titulo">Nuestra carta</h2><div id="menu"></div>
+<section class="card"><h2>Tu pedido</h2><div id="carrito">No hay productos.</div>
+<p class="total" id="total">$0</p>
+<select id="tipo"><option value="mesa">Comer aquí</option><option value="llevar">Para llevar</option></select>
 <input id="mesa" placeholder="Número de mesa obligatorio">
-<textarea id="notas" placeholder="Comentarios"></textarea>
-<button onclick="enviar()">Enviar pedido</button>
-<p id="mensaje"></p>
-</section>
-</main>
-
+<textarea id="notas" placeholder="Comentarios especiales"></textarea>
+<button onclick="enviar()">Enviar pedido</button><p id="msg"></p></section></main>
 <script>
-const URL="https://zvrlqtliajmnptaoylob.supabase.co";
-const KEY="sb_publishable_iUGIqMJ9PQTLK_YxQ70xTA_--AjO5hU";
-
+const URL="TU_URL_ACTUAL",KEY="TU_CLAVE_ACTUAL";
 const productos=[
-["León Rojo","Cervezas",39],
-["Corona","Cervezas",45],
-["Victoria","Cervezas",45],
-["Modelo Especial","Cervezas",50],
-["Michelada especial","Preparados",75],
-["Piña colada","Bebidas sin alcohol",60],
-["Agua fresca","Bebidas sin alcohol",35],
-["Limonada","Bebidas sin alcohol",45],
-["Tequila","Vinos y licores",70],
-["Mezcal","Vinos y licores",80],
-["Shot","Vinos y licores",60]
-];
-
-let pedido=[];
-
-const menu=document.getElementById("menu");
-const carrito=document.getElementById("carrito");
-const tipo=document.getElementById("tipo");
-const mesa=document.getElementById("mesa");
-const notas=document.getElementById("notas");
-const mensaje=document.getElementById("mensaje");
-
-function mostrar(){
-  menu.innerHTML=productos.map((p,i)=>`
-    <div class="card">
-      <b>${p[0]}</b>
-      <span class="price">$${p[2]}</span><br>
-      <small>${p[1]}</small><br>
-      <button onclick="agregar(${i})">Agregar</button>
-    </div>
-  `).join("");
-}
-
-function agregar(i){
-  pedido.push(productos[i]);
-  actualizar();
-}
-
-function quitar(i){
-  pedido.splice(i,1);
-  actualizar();
-}
-
-function actualizar(){
-  carrito.innerHTML=pedido.length
-    ? pedido.map((p,i)=>`
-      ${p[0]} — $${p[2]}
-      <button onclick="quitar(${i})">Quitar</button><br>
-    `).join("")
-    : "No hay productos.";
-}
-
-tipo.onchange=()=>{
-  mesa.placeholder=tipo.value==="mesa"
-    ?"Número de mesa obligatorio"
-    :"Número de mesa opcional";
-};
-
-async function enviar(){
-  if(!pedido.length){
-    mensaje.textContent="Agrega un producto.";
-    return;
-  }
-
-  if(tipo.value==="mesa"&&!mesa.value.trim()){
-    mensaje.textContent="Escribe el número de mesa.";
-    return;
-  }
-
-  const total=pedido.reduce((s,p)=>s+p[2],0);
-
-  const productosTexto=pedido.map((p,i)=>
-    `${i+1}. ${p[0]} - $${p[2]}`
-  ).join("\n");
-
-  try{
-    const respuesta=await fetch(URL+"/rest/v1/pedidos",{
-      method:"POST",
-      headers:{
-        "apikey":KEY,
-        "Authorization":"Bearer "+KEY,
-        "Content-Type":"application/json",
-        "Prefer":"return=representation"
-      },
-      body:JSON.stringify({
-        table_number:mesa.value.trim(),
-        order_type:tipo.value,
-        notes:notas.value.trim(),
-        total:total,
-        status:"nuevo",
-        items_text:productosTexto
-      })
-    });
-
-    if(!respuesta.ok){
-      mensaje.textContent="Error: "+await respuesta.text();
-      return;
-    }
-
-    mensaje.textContent="Pedido enviado correctamente.";
-    pedido=[];
-    actualizar();
-    mesa.value="";
-    notas.value="";
-  }catch(error){
-    mensaje.textContent="No se pudo conectar con Supabase.";
-  }
-}
-
-mostrar();
-</script>
-</body>
-</html>
+["León Rojo","Cervezas",39],["Corona","Cervezas",45],["Victoria","Cervezas",45],
+["Modelo Especial","Cervezas",50],["Michelada especial","Preparados",75],
+["Piña colada","Bebidas sin alcohol",60],["Agua fresca","Bebidas sin alcohol",35],
+["Limonada","Bebidas sin alcohol",45],["Tequila","Vinos y licores",70],
+["Mezcal","Vinos y licores",80],["Shot","Vinos y licores",60]];
+let pedido=[],cats=[...new Set(productos.map(p=>p[1]))];
+nav.innerHTML=cats.map(c=>`<button onclick="filtrar('${c}')">${c}</button>`).join("");
+function filtrar(c){menu.innerHTML=productos.filter(p=>p[1]==c).map((p,i)=>`<div class="card"><span class="precio">$${p[2]}</span><h3>${p[0]}</h3><div class="cat">${p[1]}</div><button onclick="agregar(${productos.indexOf(p)})">Agregar al pedido</button></div>`).join("")}
+function agregar(i){pedido.push(productos[i]);actualizar()}
+function quitar(i){pedido.splice(i,1);actualizar()}
+function actualizar(){carrito.innerHTML=pedido.length?pedido.map((p,i)=>`${p[0]} — $${p[2]} <button onclick="quitar(${i})">Quitar</button><br>`).join(""):"No hay productos.";total.textContent="$"+pedido.reduce((s,p)=>s+p[2],0)}
+async function enviar(){if(!pedido.length)return msg.textContent="Agrega un producto.";if(tipo.value=="mesa"&&!mesa.value.trim())return msg.textContent="Escribe tu número de mesa.";let t=pedido.reduce((s,p)=>s+p[2],0),items_text=pedido.map((p,i)=>`${i+1}. ${p[0]} - $${p[2]}`).join("\n");let r=await fetch(URL+"/rest/v1/pedidos",{method:"POST",headers:{apikey:KEY,Authorization:"Bearer "+KEY,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify({table_number:mesa.value.trim(),order_type:tipo.value,notes:notas.value.trim(),total:t,status:"nuevo",items_text})});msg.textContent=r.ok?"Pedido enviado correctamente.":"Error: "+await r.text();if(r.ok){pedido=[];actualizar()}}
+filtrar(cats[0]);actualizar();
+</script></body></html>
