@@ -12,6 +12,7 @@ main{max-width:900px;margin:auto;padding:15px}
 .pedido{background:white;border-left:7px solid #b88635;border-radius:10px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0002}
 .nuevo{border-left-color:#c0392b}
 button{background:#7b3f24;color:white;border:0;border-radius:6px;padding:10px;margin:4px;cursor:pointer}
+.estado{font-weight:bold;color:#7b3f24}
 .productos{white-space:pre-wrap;background:#f5efe5;padding:12px;border-radius:6px}
 #mensaje{font-weight:bold}
 </style>
@@ -50,41 +51,75 @@ function hacerSonido(){
   audio.play().catch(()=>{});
 }
 
-async function cargarPedidos(){
-  const respuesta=await fetch(
-    URL+"/rest/v1/pedidos?select=*&order=created_at.desc",
-    {
-      headers:{
-        "apikey":KEY,
-        "Authorization":"Bearer "+KEY
-      }
-    }
-  );
+async function cambiarEstado(id,estado){
+  const respuesta=await fetch(URL+"/rest/v1/pedidos?id=eq."+id,{
+    method:"PATCH",
+    headers:{
+      "apikey":KEY,
+      "Authorization":"Bearer "+KEY,
+      "Content-Type":"application/json",
+      "Prefer":"return=minimal"
+    },
+    body:JSON.stringify({status:estado})
+  });
 
-  const lista=await respuesta.json();
-
-  if(lista.length && ultimoId && lista[0].id!==ultimoId){
-    hacerSonido();
-    document.title="¡Nuevo pedido!";
+  if(!respuesta.ok){
+    mensaje.textContent="Error al cambiar estado: "+await respuesta.text();
+    return;
   }
 
-  if(lista.length)ultimoId=lista[0].id;
+  mensaje.textContent="Estado actualizado.";
+  cargarPedidos();
+}
 
-  pedidos.innerHTML=lista.map(p=>`
-    <section class="pedido ${p.status==="nuevo"?"nuevo":""}">
-      <h2>🔔 Pedido</h2>
-      <p><b>Mesa:</b> ${p.table_number||"Para llevar"}</p>
-      <p><b>Tipo:</b> ${p.order_type}</p>
+async function cargarPedidos(){
+  try{
+    const respuesta=await fetch(
+      URL+"/rest/v1/pedidos?select=*&order=created_at.desc",
+      {
+        headers:{
+          "apikey":KEY,
+          "Authorization":"Bearer "+KEY
+        }
+      }
+    );
 
-      <p><b>Productos:</b></p>
-      <div class="productos">${p.items_text||"Sin productos registrados"}</div>
+    if(!respuesta.ok){
+      mensaje.textContent="Error: "+await respuesta.text();
+      return;
+    }
 
-      <p><b>Total:</b> $${p.total}</p>
-      <p><b>Comentarios:</b> ${p.notes||"Sin comentarios"}</p>
-      <p><b>Estado:</b> ${p.status}</p>
-      <p><b>Hora:</b> ${new Date(p.created_at).toLocaleString("es-MX")}</p>
-    </section>
-  `).join("");
+    const lista=await respuesta.json();
+
+    if(lista.length && ultimoId && lista[0].id!==ultimoId){
+      hacerSonido();
+      document.title="¡Nuevo pedido!";
+    }
+
+    if(lista.length)ultimoId=lista[0].id;
+
+    pedidos.innerHTML=lista.map(p=>`
+      <section class="pedido ${p.status==="nuevo"?"nuevo":""}">
+        <h2>${p.status==="nuevo"?"🔔 ":""}Pedido</h2>
+        <p><b>Mesa:</b> ${p.table_number||"Para llevar"}</p>
+        <p><b>Tipo:</b> ${p.order_type}</p>
+        <p><b>Productos:</b></p>
+        <div class="productos">${p.items_text||"Sin productos registrados"}</div>
+        <p><b>Total:</b> $${p.total}</p>
+        <p><b>Comentarios:</b> ${p.notes||"Sin comentarios"}</p>
+        <p><b>Estado:</b> <span class="estado">${p.status}</span></p>
+        <p><b>Hora:</b> ${new Date(p.created_at).toLocaleString("es-MX")}</p>
+
+        <button onclick="cambiarEstado('${p.id}','nuevo')">Nuevo</button>
+        <button onclick="cambiarEstado('${p.id}','preparando')">En preparación</button>
+        <button onclick="cambiarEstado('${p.id}','listo')">Listo</button>
+        <button onclick="cambiarEstado('${p.id}','entregado')">Entregado</button>
+      </section>
+    `).join("");
+
+  }catch(error){
+    mensaje.textContent="No se pudo conectar con Supabase.";
+  }
 }
 
 cargarPedidos();
