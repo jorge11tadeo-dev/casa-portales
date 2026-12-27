@@ -6,125 +6,87 @@
 <title>Pedidos - Casa Portales</title>
 <style>
 body{margin:0;background:#f5efe5;color:#342218;font-family:Arial}
-header{background:#4b2418;color:white;text-align:center;padding:22px}
+header{background:#4b2418;color:white;text-align:center;padding:18px;position:sticky;top:0;z-index:10}
 h1{margin:0;color:#e6bd70}
 main{max-width:900px;margin:auto;padding:15px}
-.pedido{background:white;border-left:7px solid #b88635;border-radius:10px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0002}
+.pedido{background:white;border-left:8px solid #b88635;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0002}
 .nuevo{border-left-color:#c0392b}
-button{background:#7b3f24;color:white;border:0;border-radius:6px;padding:10px;margin:4px;cursor:pointer}
-.estado{font-weight:bold;color:#7b3f24}
-.productos{white-space:pre-wrap;background:#f5efe5;padding:12px;border-radius:6px}
-#mensaje{font-weight:bold}
+.preparando{border-left-color:#e67e22}
+.listo{border-left-color:#27ae60}
+.tarde{outline:3px solid #c0392b}
+button{background:#7b3f24;color:white;border:0;border-radius:8px;padding:12px 14px;margin:4px;cursor:pointer;font-weight:bold}
+button.activo{background:#c0392b}
+.productos{white-space:pre-wrap;background:#f5efe5;padding:12px;border-radius:8px;font-size:18px;line-height:1.5}
+.estado{text-transform:uppercase;font-weight:bold}
+.resumen{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.resumen div{background:white;padding:12px;border-radius:10px;flex:1;text-align:center;font-weight:bold}
+.total{font-size:22px}
 </style>
 </head>
 <body>
-
-<header>
-<h1>Casa Portales</h1>
-<p>Panel de pedidos</p>
-</header>
-
+<header><h1>Casa Portales</h1><p>Panel de pedidos</p></header>
 <main>
-<button onclick="cargarPedidos()">Actualizar pedidos</button>
-<button onclick="activarAlerta()">Activar alerta</button>
+<button onclick="cargarPedidos()">Actualizar</button>
+<button id="btnAlerta" onclick="activarAlerta()">Activar alerta</button>
+<button onclick="setFiltro('activos')" id="f-activos">Activos</button>
+<button onclick="setFiltro('todos')" id="f-todos">Todos</button>
+<button onclick="setFiltro('entregado')" id="f-entregado">Entregados</button>
+<div class="resumen" id="resumen"></div>
 <p id="mensaje"></p>
 <div id="pedidos"></div>
 </main>
-
 <script>
 const URL="https://zvrlqtliajmnptaoylob.supabase.co";
 const KEY="sb_publishable_iUGIqMJ9PQTLK_YxQ70xTA_--AjO5hU";
+let alertaActiva=false, ultimoId=null, filtro='activos', listaActual=[];
 
-let alertaActiva=false;
-let ultimoId=null;
-
-function activarAlerta(){
-  alertaActiva=true;
-  mensaje.textContent="Alerta activada.";
-}
-
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setFiltro(f){filtro=f;render();}
+function activarAlerta(){alertaActiva=true;btnAlerta.textContent='Alerta activada ✓';hacerSonido();}
 function hacerSonido(){
   if(!alertaActiva)return;
-  const audio=new Audio(
-    "data:audio/wav;base64,UklGRlYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YUIAAAAA////AP///wD///8A"
-  );
-  audio.play().catch(()=>{});
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    [0,300,600].forEach(t=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=880;o.connect(g);g.connect(ctx.destination);o.start(ctx.currentTime+t/1000);o.stop(ctx.currentTime+t/1000+.25);});
+  }catch(e){}
 }
-
 async function cambiarEstado(id,estado){
-  const respuesta=await fetch(URL+"/rest/v1/pedidos?id=eq."+id,{
-    method:"PATCH",
-    headers:{
-      "apikey":KEY,
-      "Authorization":"Bearer "+KEY,
-      "Content-Type":"application/json",
-      "Prefer":"return=minimal"
-    },
-    body:JSON.stringify({status:estado})
-  });
-
-  if(!respuesta.ok){
-    mensaje.textContent="Error al cambiar estado: "+await respuesta.text();
-    return;
-  }
-
-  mensaje.textContent="Estado actualizado.";
-  cargarPedidos();
+  const r=await fetch(URL+"/rest/v1/pedidos?id=eq."+id,{method:"PATCH",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({status:estado})});
+  mensaje.textContent=r.ok?"Estado actualizado.":"Error: "+await r.text();
+  if(r.ok)cargarPedidos();
 }
-
+function minutos(fecha){return Math.floor((Date.now()-new Date(fecha))/60000);}
+function render(){
+  ['activos','todos','entregado'].forEach(f=>document.getElementById('f-'+f).classList.toggle('activo',filtro===f));
+  const c=s=>listaActual.filter(p=>p.status===s).length;
+  resumen.innerHTML=`<div>🔔 Nuevos<br>${c('nuevo')}</div><div>👨‍🍳 Preparando<br>${c('preparando')}</div><div>✅ Listos<br>${c('listo')}</div>`;
+  let lista=listaActual.filter(p=>filtro==='todos'?true:filtro==='entregado'?p.status==='entregado':p.status!=='entregado');
+  pedidos.innerHTML=lista.length?lista.map(p=>{
+    const min=minutos(p.created_at);
+    return `<section class="pedido ${esc(p.status)} ${min>=15&&p.status!=='entregado'?'tarde':''}">
+      <h2>${p.status==='nuevo'?'🔔 ':''}Mesa: ${esc(p.table_number||'Para llevar')} <small>· hace ${min} min</small></h2>
+      <p><b>Tipo:</b> ${esc(p.order_type||'')}</p>
+      <div class="productos">${esc(p.items_text||'Sin productos')}</div>
+      <p class="total"><b>Total: $${esc(p.total)}</b></p>
+      <p><b>Comentarios:</b> ${esc(p.notes||'Sin comentarios')}</p>
+      <p><b>Estado:</b> <span class="estado">${esc(p.status)}</span> · ${new Date(p.created_at).toLocaleTimeString('es-MX')}</p>
+      <button onclick="cambiarEstado('${p.id}','preparando')">En preparación</button>
+      <button onclick="cambiarEstado('${p.id}','listo')">Listo</button>
+      <button onclick="cambiarEstado('${p.id}','entregado')">Entregado</button>
+      <button onclick="window.print()">Imprimir</button>
+    </section>`}).join(''):'<p>No hay pedidos en este filtro.</p>';
+}
 async function cargarPedidos(){
   try{
-    const respuesta=await fetch(
-      URL+"/rest/v1/pedidos?select=*&order=created_at.desc",
-      {
-        headers:{
-          "apikey":KEY,
-          "Authorization":"Bearer "+KEY
-        }
-      }
-    );
-
-    if(!respuesta.ok){
-      mensaje.textContent="Error: "+await respuesta.text();
-      return;
-    }
-
-    const lista=await respuesta.json();
-
-    if(lista.length && ultimoId && lista[0].id!==ultimoId){
-      hacerSonido();
-      document.title="¡Nuevo pedido!";
-    }
-
+    const r=await fetch(URL+"/rest/v1/pedidos?select=*&order=created_at.desc&limit=100",{headers:{"apikey":KEY,"Authorization":"Bearer "+KEY}});
+    if(!r.ok){mensaje.textContent="Error: "+await r.text();return;}
+    const lista=await r.json();
+    if(lista.length&&ultimoId&&lista[0].id!==ultimoId&&lista[0].status==='nuevo'){hacerSonido();document.title='¡Nuevo pedido!';}
     if(lista.length)ultimoId=lista[0].id;
-
-    pedidos.innerHTML=lista.map(p=>`
-      <section class="pedido ${p.status==="nuevo"?"nuevo":""}">
-        <h2>${p.status==="nuevo"?"🔔 ":""}Pedido</h2>
-        <p><b>Mesa:</b> ${p.table_number||"Para llevar"}</p>
-        <p><b>Tipo:</b> ${p.order_type}</p>
-        <p><b>Productos:</b></p>
-        <div class="productos">${p.items_text||"Sin productos registrados"}</div>
-        <p><b>Total:</b> $${p.total}</p>
-        <p><b>Comentarios:</b> ${p.notes||"Sin comentarios"}</p>
-        <p><b>Estado:</b> <span class="estado">${p.status}</span></p>
-        <p><b>Hora:</b> ${new Date(p.created_at).toLocaleString("es-MX")}</p>
-
-        <button onclick="cambiarEstado('${p.id}','nuevo')">Nuevo</button>
-        <button onclick="cambiarEstado('${p.id}','preparando')">En preparación</button>
-        <button onclick="cambiarEstado('${p.id}','listo')">Listo</button>
-        <button onclick="cambiarEstado('${p.id}','entregado')">Entregado</button>
-      </section>
-    `).join("");
-
-  }catch(error){
-    mensaje.textContent="No se pudo conectar con Supabase.";
-  }
+    listaActual=lista; render();
+  }catch(e){mensaje.textContent="No se pudo conectar con Supabase.";}
 }
-
-cargarPedidos();
-setInterval(cargarPedidos,10000);
+cargarPedidos(); setInterval(cargarPedidos,8000);
 </script>
-
 </body>
 </html>
