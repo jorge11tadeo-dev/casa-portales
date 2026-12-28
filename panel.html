@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pedidos - Casa Portales</title>
+<title>Panel de pedidos</title>
 <style>
 body{margin:0;background:#f5efe5;color:#342218;font-family:Arial}
 header{background:#4b2418;color:white;text-align:center;padding:18px;position:sticky;top:0;z-index:10}
@@ -17,21 +17,33 @@ main{max-width:900px;margin:auto;padding:15px}
 .tarde{outline:3px solid #c0392b}
 button{background:#7b3f24;color:white;border:0;border-radius:8px;padding:12px 14px;margin:4px;cursor:pointer;font-weight:bold}
 button.activo{background:#c0392b}
+input{width:100%;padding:12px;margin:8px 0;border:1px solid #cbb99d;border-radius:8px;font-size:16px;box-sizing:border-box}
 .productos{white-space:pre-wrap;background:rgba(255,255,255,.65);padding:12px;border-radius:8px;font-size:18px;line-height:1.5}
 .estado{text-transform:uppercase;font-weight:bold}
 .resumen{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
 .resumen div{background:white;padding:12px;border-radius:10px;flex:1;text-align:center;font-weight:bold}
 .total{font-size:22px}
+#login{position:fixed;inset:0;background:#4b2418;display:flex;align-items:center;justify-content:center;z-index:99}
+#login div{background:white;padding:30px;border-radius:14px;text-align:center;width:90%;max-width:340px}
 </style>
 </head>
 <body>
-<header><h1>Casa Portales</h1><p>Panel de pedidos</p></header>
+<div id="login"><div>
+<h2>Panel de pedidos</h2>
+<p>Pon la llave de tu negocio</p>
+<input id="clave" type="password" placeholder="Llave de acceso" onkeydown="if(event.key==='Enter')entrar()">
+<button onclick="entrar()" style="width:100%">Entrar</button>
+<p id="errorClave" style="color:red"></p>
+</div></div>
+
+<header><h1 id="nombreNegocio">Panel de pedidos</h1><p>Panel de pedidos</p></header>
 <main>
 <button onclick="cargarPedidos()">Actualizar</button>
 <button id="btnAlerta" onclick="activarAlerta()">Activar alerta</button>
 <button onclick="setFiltro('activos')" id="f-activos">Activos</button>
 <button onclick="setFiltro('todos')" id="f-todos">Todos</button>
 <button onclick="setFiltro('entregado')" id="f-entregado">Entregados</button>
+<button onclick="salir()">Salir</button>
 <div class="resumen" id="resumen"></div>
 <p id="mensaje"></p>
 <div id="pedidos"></div>
@@ -39,9 +51,29 @@ button.activo{background:#c0392b}
 <script>
 const URL="https://zvrlqtliajmnptaoylob.supabase.co";
 const KEY="sb_publishable_iUGIqMJ9PQTLK_YxQ70xTA_--AjO5hU";
-let alertaActiva=false, ultimoId=null, filtro='activos', listaActual=[];
+const H={"apikey":KEY,"Authorization":"Bearer "+KEY};
+const CLAVES={
+  "portales2026":"casa-portales",
+  "guero2026":"tacos-el-guero"
+};
+let slug=sessionStorage.getItem("panel-negocio")||"";
+let negocio=null,alertaActiva=false,ultimoId=null,filtro='activos',listaActual=[];
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function entrar(){
+  const s=CLAVES[document.getElementById("clave").value];
+  if(!s){document.getElementById("errorClave").textContent="Llave incorrecta";return;}
+  slug=s;
+  sessionStorage.setItem("panel-negocio",slug);
+  document.getElementById("login").style.display="none";
+  cargarNegocio();
+}
+function salir(){
+  sessionStorage.removeItem("panel-negocio");
+  location.reload();
+}
+if(slug)document.getElementById("login").style.display="none";
+
 function setFiltro(f){filtro=f;render();}
 function activarAlerta(){alertaActiva=true;btnAlerta.textContent='Alerta activada ✓';hacerSonido();}
 function hacerSonido(){
@@ -52,7 +84,7 @@ function hacerSonido(){
   }catch(e){}
 }
 async function cambiarEstado(id,estado){
-  const r=await fetch(URL+"/rest/v1/pedidos?id=eq."+id,{method:"PATCH",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({status:estado})});
+  const r=await fetch(URL+"/rest/v1/pedidos?id=eq."+id,{method:"PATCH",headers:{...H,"Content-Type":"application/json","Prefer":"return=minimal"},body:JSON.stringify({status:estado})});
   mensaje.textContent=r.ok?"Estado actualizado.":"Error: "+await r.text();
   if(r.ok)cargarPedidos();
 }
@@ -77,9 +109,20 @@ function render(){
       <button onclick="window.print()">Imprimir</button>
     </section>`}).join(''):'<p>No hay pedidos en este filtro.</p>';
 }
+async function cargarNegocio(){
+  if(!slug)return;
+  const r=await fetch(`${URL}/rest/v1/negocios?slug=eq.${slug}&select=*`,{headers:H});
+  const lista=await r.json();
+  if(!lista.length){mensaje.textContent="Negocio no encontrado: "+slug;return;}
+  negocio=lista[0];
+  nombreNegocio.textContent=negocio.nombre;
+  document.title="Pedidos - "+negocio.nombre;
+  cargarPedidos();
+}
 async function cargarPedidos(){
+  if(!negocio)return;
   try{
-    const r=await fetch(URL+"/rest/v1/pedidos?select=*&order=created_at.desc&limit=100",{headers:{"apikey":KEY,"Authorization":"Bearer "+KEY}});
+    const r=await fetch(`${URL}/rest/v1/pedidos?negocio_id=eq.${negocio.id}&select=*&order=created_at.desc&limit=100`,{headers:H});
     if(!r.ok){mensaje.textContent="Error: "+await r.text();return;}
     const lista=await r.json();
     if(lista.length&&ultimoId&&lista[0].id!==ultimoId&&lista[0].status==='nuevo'){hacerSonido();document.title='¡Nuevo pedido!';}
@@ -87,7 +130,7 @@ async function cargarPedidos(){
     listaActual=lista; render();
   }catch(e){mensaje.textContent="No se pudo conectar con Supabase.";}
 }
-cargarPedidos(); setInterval(cargarPedidos,8000);
+cargarNegocio(); setInterval(cargarPedidos,8000);
 </script>
 </body>
 </html>
