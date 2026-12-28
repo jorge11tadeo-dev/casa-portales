@@ -10,13 +10,14 @@ header{background:#4b2418;color:white;text-align:center;padding:18px;position:st
 h1{margin:0;color:#e6bd70}
 main{max-width:900px;margin:auto;padding:15px}
 .pedido{background:white;border-left:8px solid #b88635;border-radius:12px;padding:16px;margin:12px 0;box-shadow:0 2px 8px #0002}
-.nuevo{border-left-color:#c0392b}
-.preparando{border-left-color:#e67e22}
-.listo{border-left-color:#27ae60}
+.pedido.nuevo{background:#f8c9c9;border-left-color:#c0392b}
+.pedido.preparando{background:#fde3c2;border-left-color:#e67e22}
+.pedido.listo{background:#c9eccf;border-left-color:#27ae60}
+.pedido.entregado{background:white;border-left-color:#bbb}
 .tarde{outline:3px solid #c0392b}
 button{background:#7b3f24;color:white;border:0;border-radius:8px;padding:12px 14px;margin:4px;cursor:pointer;font-weight:bold}
 button.activo{background:#c0392b}
-.productos{white-space:pre-wrap;background:#f5efe5;padding:12px;border-radius:8px;font-size:18px;line-height:1.5}
+.productos{white-space:pre-wrap;background:rgba(255,255,255,.65);padding:12px;border-radius:8px;font-size:18px;line-height:1.5}
 .estado{text-transform:uppercase;font-weight:bold}
 .resumen{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
 .resumen div{background:white;padding:12px;border-radius:10px;flex:1;text-align:center;font-weight:bold}
@@ -64,8 +65,8 @@ function render(){
   pedidos.innerHTML=lista.length?lista.map(p=>{
     const min=minutos(p.created_at);
     return `<section class="pedido ${esc(p.status)} ${min>=15&&p.status!=='entregado'?'tarde':''}">
-      <h2>${p.status==='nuevo'?'🔔 ':''}Mesa: ${esc(p.table_number||'Para llevar')} <small>· hace ${min} min</small></h2>
-      <p><b>Tipo:</b> ${esc(p.order_type||'')}</p>
+      <h2>${p.status==='nuevo'?'🔔 ':''}${esc(p.cliente||'Sin nombre')} · Mesa: ${esc(p.table_number||'Para llevar')} <small>· hace ${min} min</small></h2>
+      <p><b>Tipo:</b> ${p.order_type==='llevar'?'Para llevar':'Comer aquí'}</p>
       <div class="productos">${esc(p.items_text||'Sin productos')}</div>
       <p class="total"><b>Total: $${esc(p.total)}</b></p>
       <p><b>Comentarios:</b> ${esc(p.notes||'Sin comentarios')}</p>
