@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin - Menús</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5efe5;color:#342218;font-family:Arial}
+header{background:#4b1825;color:#e8c477;text-align:center;padding:20px}
+main{max-width:850px;margin:auto;padding:15px}
+.card{background:white;border-radius:12px;padding:16px;margin:14px 0;box-shadow:0 2px 8px #0002}
+input,select{width:100%;padding:12px;margin:6px 0;border:1px solid #cbb99d;border-radius:8px;font-size:16px}
+button{background:#6d2733;color:white;border:0;border-radius:8px;padding:12px 16px;margin:4px;cursor:pointer;font-weight:bold}
+.borrar{background:#c0392b}.guardar{background:#27ae60}.gris{background:#888}
+.prod{display:flex;gap:8px;align-items:center;border-bottom:1px solid #eee;padding:10px 0;flex-wrap:wrap}
+.prod b{flex:1;min-width:150px}.prod input{width:90px}
+#login{position:fixed;inset:0;background:#4b1825;display:flex;align-items:center;justify-content:center;z-index:99}
+#login div{background:white;padding:30px;border-radius:14px;text-align:center;width:90%;max-width:340px}
+#mensaje{font-weight:bold}
+</style>
+</head>
+<body>
+<div id="login"><div>
+<h2>Panel Admin</h2>
+<input id="pin" type="password" inputmode="numeric" placeholder="Contraseña" onkeydown="if(event.key==='Enter')entrar()">
+<button onclick="entrar()" style="width:100%">Entrar</button>
+<p id="errorPin" style="color:red"></p>
+</div></div>
+
+<header><h1 style="margin:0">Panel Admin</h1><p>Negocios y productos</p></header>
+<main>
+<p id="mensaje"></p>
+
+<section class="card">
+<h2>Negocio</h2>
+<select id="negocioSel" onchange="cargarProductos()"></select>
+<details><summary><b>+ Agregar negocio nuevo</b></summary>
+<input id="nuevoNombre" placeholder="Nombre, ej. Tacos El Güero">
+<input id="nuevoSlug" placeholder="Link corto, ej. tacos-el-guero">
+<button onclick="agregarNegocio()">Crear negocio</button>
+</details>
+</section>
+
+<section class="card">
+<h2>Agregar producto</h2>
+<input id="pNombre" placeholder="Nombre, ej. Corona">
+<select id="pCategoria"><option value="bebidas">Bebidas</option><option value="comidas">Comidas</option></select>
+<input id="pSub" placeholder="Subcategoría, ej. Cervezas" list="subs">
+<datalist id="subs"></datalist>
+<input id="pPrecio" type="number" inputmode="decimal" placeholder="Precio, ej. 45">
+<input id="pFoto" placeholder="Link de foto (opcional)">
+<button onclick="agregarProducto()" style="width:100%">Agregar al menú</button>
+</section>
+
+<section class="card">
+<h2>Productos del menú</h2>
+<div id="lista">Cargando...</div>
+</section>
+</main>
+
+<script>
+const URL="https://zvrlqtliajmnptaoylob.supabase.co";
+const KEY="sb_publishable_iUGIqMJ9PQTLK_YxQ70xTA_--AjO5hU";
+const H={"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"};
+const $=id=>document.getElementById(id);
+let negocios=[],productos=[];
+
+function entrar(){
+  if($("pin").value==="1234"){sessionStorage.setItem("adminOk","1");$("login").style.display="none";}
+  else $("errorPin").textContent="Contraseña incorrecta";
+}
+if(sessionStorage.getItem("adminOk")==="1")$("login").style.display="none";
+
+async function cargarNegocios(){
+  const r=await fetch(URL+"/rest/v1/negocios?select=*&order=nombre",{headers:H});
+  negocios=await r.json();
+  $("negocioSel").innerHTML=negocios.map(n=>`<option value="${n.id}">${n.nombre}</option>`).join("");
+  cargarProductos();
+}
+async function agregarNegocio(){
+  const nombre=$("nuevoNombre").value.trim(),slug=$("nuevoSlug").value.trim().toLowerCase().replace(/\s+/g,"-");
+  if(!nombre||!slug){$("mensaje").textContent="Pon nombre y link corto.";return;}
+  const r=await fetch(URL+"/rest/v1/negocios",{method:"POST",headers:{...H,"Prefer":"return=minimal"},body:JSON.stringify({nombre,slug})});
+  $("mensaje").textContent=r.ok?`✅ Negocio creado. Su menú será: ?negocio=${slug}`:"Error: "+await r.text();
+  if(r.ok){$("nuevoNombre").value="";$("nuevoSlug").value="";cargarNegocios();}
+}
+async function cargarProductos(){
+  const id=$("negocioSel").value;if(!id)return;
+  const r=await fetch(`${URL}/rest/v1/productos?negocio_id=eq.${id}&select=*&order=categoria,subcategoria,nombre`,{headers:H});
+  productos=await r.json();
+  $("subs").innerHTML=[...new Set(productos.map(p=>p.subcategoria))].map(s=>`<option value="${s}">`).join("");
+  $("lista").innerHTML=productos.length?productos.map(p=>`
+    <div class="prod" style="${p.activo?'':'opacity:.45'}">
+      <b>${p.nombre}<br><small>${p.categoria} · ${p.subcategoria}</small></b>
+      $<input id="precio-${p.id}" type="number" value="${Number(p.precio)}">
+      <button class="guardar" onclick="guardarPrecio('${p.id}')">Guardar</button>
+      <button class="gris" onclick="toggleActivo('${p.id}',${p.activo})">${p.activo?'Ocultar':'Mostrar'}</button>
+      <button class="borrar" onclick="borrar('${p.id}','${p.nombre.replace(/'/g,"")}')">Borrar</button>
+    </div>`).join(""):"Este negocio todavía no tiene productos.";
+}
+async function agregarProducto(){
+  const datos={negocio_id:$("negocioSel").value,nombre:$("pNombre").value.trim(),categoria:$("pCategoria").value,subcategoria:$("pSub").value.trim(),precio:Number($("pPrecio").value),foto:$("pFoto").value.trim()||null};
+  if(!datos.nombre||!datos.subcategoria||!datos.precio){$("mensaje").textContent="Falta nombre, subcategoría o precio.";return;}
+  const r=await fetch(URL+"/rest/v1/productos",{method:"POST",headers:{...H,"Prefer":"return=minimal"},body:JSON.stringify(datos)});
+  $("mensaje").textContent=r.ok?"✅ Producto agregado, ya sale en el menú.":"Error: "+await r.text();
+  if(r.ok){$("pNombre").value="";$("pPrecio").value="";$("pFoto").value="";cargarProductos();}
+}
+async function guardarPrecio(id){
+  const precio=Number($("precio-"+id).value);
+  const r=await fetch(URL+"/rest/v1/productos?id=eq."+id,{method:"PATCH",headers:{...H,"Prefer":"return=minimal"},body:JSON.stringify({precio})});
+  $("mensaje").textContent=r.ok?"✅ Precio actualizado.":"Error: "+await r.text();
+}
+async function toggleActivo(id,activo){
+  await fetch(URL+"/rest/v1/productos?id=eq."+id,{method:"PATCH",headers:{...H,"Prefer":"return=minimal"},body:JSON.stringify({activo:!activo})});
+  cargarProductos();
+}
+async function borrar(id,nombre){
+  if(!confirm("¿Borrar "+nombre+" del menú?"))return;
+  const r=await fetch(URL+"/rest/v1/productos?id=eq."+id,{method:"DELETE",headers:H});
+  $("mensaje").textContent=r.ok?"✅ Producto borrado.":"Error: "+await r.text();
+  cargarProductos();
+}
+cargarNegocios();
+</script>
+</body>
+</html>
