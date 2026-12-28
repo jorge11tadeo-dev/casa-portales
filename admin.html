@@ -66,7 +66,7 @@ const $=id=>document.getElementById(id);
 let negocios=[],productos=[];
 
 function entrar(){
-  if($("pin").value==="1234"){sessionStorage.setItem("adminOk","1");$("login").style.display="none";}
+  if($("pin").value==="21012011"){sessionStorage.setItem("adminOk","1");$("login").style.display="none";}
   else $("errorPin").textContent="Contraseña incorrecta";
 }
 if(sessionStorage.getItem("adminOk")==="1")$("login").style.display="none";
