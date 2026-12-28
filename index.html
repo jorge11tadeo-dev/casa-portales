@@ -48,6 +48,7 @@ input,select,textarea{width:100%;padding:11px;margin:7px 0;border:1px solid #cbb
 <h2>Tu pedido</h2>
 <div id="carrito">No hay productos.</div>
 <p id="total" class="total">$0</p>
+<input id="cliente" placeholder="Tu nombre obligatorio">
 <select id="tipo"><option value="mesa">Comer aquí</option><option value="llevar">Para llevar</option></select>
 <input id="mesa" inputmode="numeric" placeholder="Número de mesa obligatorio">
 <textarea id="notas" placeholder="Comentarios especiales"></textarea>
@@ -137,13 +138,14 @@ $("tipo").onchange=()=>{
 async function enviar(){
   const items=Object.values(pedido);
   if(!items.length){$("mensaje").textContent="Agrega un producto.";return;}
+  if(!$("cliente").value.trim()){$("mensaje").textContent="Escribe tu nombre.";return;}
   if($("tipo").value==="mesa"&&!$("mesa").value.trim()){$("mensaje").textContent="Escribe el número de mesa.";return;}
   $("btnEnviar").disabled=true;$("btnEnviar").textContent="Enviando...";
   const texto=items.map(p=>`${p.cantidad} x ${p.nombre} - $${p.precio*p.cantidad}`).join("\n");
   try{
     const r=await fetch(URL+"/rest/v1/pedidos",{method:"POST",
       headers:{...headers,"Content-Type":"application/json","Prefer":"return=minimal"},
-      body:JSON.stringify({negocio_id:negocio?negocio.id:null,table_number:$("mesa").value.trim(),order_type:$("tipo").value,notes:$("notas").value.trim(),total:totalPedido(),status:"nuevo",items_text:texto})});
+      body:JSON.stringify({cliente:$("cliente").value.trim(),negocio_id:negocio?negocio.id:null,table_number:$("mesa").value.trim(),order_type:$("tipo").value,notes:$("notas").value.trim(),total:totalPedido(),status:"nuevo",items_text:texto})});
     if(!r.ok){$("mensaje").textContent="Error: "+await r.text();return;}
     $("mensaje").textContent="✅ Pedido enviado correctamente.";
     pedido={};$("notas").value="";if(!mesaQR)$("mesa").value="";actualizar();
