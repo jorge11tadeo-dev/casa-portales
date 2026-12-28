@@ -4,32 +4,36 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Casa Portales</title>
-
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f7efe2;color:#39231d;font-family:Georgia,serif}
+body{margin:0;background:#f7efe2;color:#39231d;font-family:Georgia,serif;padding-bottom:80px}
 header{background:#4b1825;color:#e8c477;text-align:center;padding:24px;border-bottom:4px solid #b98a3d}
 .logo{width:120px;max-height:120px;object-fit:contain}
 .marca{font-size:26px;letter-spacing:4px}
 nav,.sub{display:flex;gap:8px;overflow:auto;padding:12px;background:white;position:sticky;top:0;z-index:5}
-button{border:0;border-radius:8px;padding:10px 14px;background:#6d2733;color:white}
+nav{top:0}.sub{top:52px}
+button{border:0;border-radius:8px;padding:10px 14px;background:#6d2733;color:white;cursor:pointer;font-weight:bold}
+button:disabled{opacity:.6}
 nav button{border-radius:20px}
-.sub button{background:#ead9bc;color:#4b1825}
+nav button.activo,.sub button.activo{background:#b98a3d;color:white}
+.sub button{background:#ead9bc;color:#4b1825;white-space:nowrap}
 main{max-width:850px;margin:auto;padding:15px}
 h2{color:#4b1825}
 .card{background:white;border-radius:12px;padding:14px;margin:12px 0;box-shadow:0 3px 12px #0002}
 .producto{display:flex;gap:12px;align-items:center}
 .producto img{width:105px;height:90px;object-fit:cover;border-radius:9px}
 .producto h3{margin:0;color:#4b1825}
-.precio{margin-left:auto;color:#98702e;font-weight:bold}
-input,select,textarea{width:100%;padding:11px;margin:7px 0;border:1px solid #cbb99d;border-radius:7px}
-.total{font-size:20px;font-weight:bold;color:#6d2733}
+.precio{margin-left:auto;color:#98702e;font-weight:bold;font-size:18px}
+input,select,textarea{width:100%;padding:11px;margin:7px 0;border:1px solid #cbb99d;border-radius:7px;font-size:16px}
+.total{font-size:22px;font-weight:bold;color:#6d2733}
 #mensaje{font-weight:bold}
+.linea{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee}
+.linea b{flex:1}
+.cant{background:#ead9bc;color:#4b1825;padding:6px 12px}
+#flotante{position:fixed;left:12px;right:12px;bottom:12px;z-index:20;padding:16px;font-size:18px;border-radius:14px;box-shadow:0 4px 16px #0005;display:none}
 </style>
 </head>
-
 <body>
-
 <header>
 <img class="logo" src="logo-casa-portales.jpeg" alt="Casa Portales">
 <div class="marca">CASA PORTALES</div>
@@ -37,198 +41,130 @@ input,select,textarea{width:100%;padding:11px;margin:7px 0;border:1px solid #cbb
 </header>
 
 <nav>
-<button onclick="abrir('bebidas')">Bebidas</button>
-<button onclick="abrir('comidas')">Comidas</button>
+<button id="nav-bebidas" onclick="abrir('bebidas')">Bebidas</button>
+<button id="nav-comidas" onclick="abrir('comidas')">Comidas</button>
 </nav>
-
 <div id="sub" class="sub"></div>
 
 <main>
 <h2 id="titulo">Bebidas</h2>
 <div id="menu"></div>
 
-<section class="card">
+<section class="card" id="pedidoCard">
 <h2>Tu pedido</h2>
 <div id="carrito">No hay productos.</div>
 <p id="total" class="total">$0</p>
-
 <select id="tipo">
 <option value="mesa">Comer aquí</option>
 <option value="llevar">Para llevar</option>
 </select>
-
-<input id="mesa" placeholder="Número de mesa obligatorio">
-<textarea id="notas" placeholder="Comentarios especiales"></textarea>
-<button onclick="enviar()">Enviar pedido</button>
+<input id="mesa" inputmode="numeric" placeholder="Número de mesa obligatorio">
+<textarea id="notas" placeholder="Comentarios especiales: sin cebolla, término medio..."></textarea>
+<button id="btnEnviar" onclick="enviar()" style="width:100%;padding:15px;font-size:17px">Enviar pedido</button>
 <p id="mensaje"></p>
 </section>
 </main>
 
+<button id="flotante" onclick="document.getElementById('pedidoCard').scrollIntoView({behavior:'smooth'})"></button>
+
 <script>
 const URL="https://zvrlqtliajmnptaoylob.supabase.co";
 const KEY="sb_publishable_iUGIqMJ9PQTLK_YxQ70xTA_--AjO5hU";
-
 const imagenes={
 bebidas:"https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?w=500",
 comidas:"https://images.unsplash.com/photo-1547592180-85f173990554?w=500"
 };
-
 const menuDatos={
-bebidas:{
-nombre:"Bebidas",
-sub:["Con alcohol","Refrescantes","Preparados","Cervezas","Vinos y licores"],
-productos:[
-["Mezcal","Con alcohol",80],
-["Shot","Con alcohol",60],
-["Tequila","Con alcohol",70],
-["Agua fresca","Refrescantes",35],
-["Limonada","Refrescantes",45],
-["Piña colada","Refrescantes",60],
-["Michelada especial","Preparados",75],
-["Cerveza preparada","Preparados",60],
-["León Rojo","Cervezas",39],
-["Corona","Cervezas",45],
-["Victoria","Cervezas",45],
-["Modelo Especial","Cervezas",50]
-]
-},
-comidas:{
-nombre:"Comidas",
-sub:["Entradas","Botanas","Tostadas","Platos fuertes","Postres"],
-productos:[
-["Tostada especial","Entradas",85],
-["Guacamole","Entradas",75],
-["Papas sazonadas","Botanas",65],
-["Alitas","Botanas",120],
-["Tostada de ceviche","Tostadas",95],
-["Tostada de camarón","Tostadas",110],
-["Hamburguesa Casa Portales","Platos fuertes",140],
-["Tabla para compartir","Platos fuertes",180],
+bebidas:{nombre:"Bebidas",sub:["Con alcohol","Refrescantes","Preparados","Cervezas","Vinos y licores"],productos:[
+["Mezcal","Con alcohol",80],["Shot","Con alcohol",60],["Tequila","Con alcohol",70],
+["Agua fresca","Refrescantes",35],["Limonada","Refrescantes",45],["Piña colada","Refrescantes",60],
+["Michelada especial","Preparados",75],["Cerveza preparada","Preparados",60],
+["León Rojo","Cervezas",39],["Corona","Cervezas",45],["Victoria","Cervezas",45],["Modelo Especial","Cervezas",50]
+]},
+comidas:{nombre:"Comidas",sub:["Entradas","Botanas","Tostadas","Platos fuertes","Postres"],productos:[
+["Tostada especial","Entradas",85],["Guacamole","Entradas",75],
+["Papas sazonadas","Botanas",65],["Alitas","Botanas",120],
+["Tostada de ceviche","Tostadas",95],["Tostada de camarón","Tostadas",110],
+["Hamburguesa Casa Portales","Platos fuertes",140],["Tabla para compartir","Platos fuertes",180],
 ["Postre de la casa","Postres",70]
-]
-}
+]}
 };
+let grupo="bebidas",filtro="Con alcohol",pedido={};
 
-let grupo="bebidas";
-let filtro="Con alcohol";
-let pedido=[];
+const menuEl=document.getElementById("menu"),subEl=document.getElementById("sub"),
+carritoEl=document.getElementById("carrito"),totalEl=document.getElementById("total"),
+tipoEl=document.getElementById("tipo"),mesaEl=document.getElementById("mesa"),
+notasEl=document.getElementById("notas"),mensajeEl=document.getElementById("mensaje"),
+btnEnviar=document.getElementById("btnEnviar"),flotante=document.getElementById("flotante");
 
-const menu=document.getElementById("menu");
-const sub=document.getElementById("sub");
-const carrito=document.getElementById("carrito");
-const total=document.getElementById("total");
-const tipo=document.getElementById("tipo");
-const mesa=document.getElementById("mesa");
-const notas=document.getElementById("notas");
-const mensaje=document.getElementById("mensaje");
+// Mesa automática desde el QR: ?mesa=4
+const mesaQR=new URLSearchParams(location.search).get("mesa");
+if(mesaQR){mesaEl.value=mesaQR;mesaEl.readOnly=true;mesaEl.style.background="#ead9bc";}
 
 function abrir(nombre){
-grupo=nombre;
-filtro=menuDatos[nombre].sub[0];
-document.getElementById("titulo").textContent=menuDatos[nombre].nombre;
-sub.innerHTML=menuDatos[nombre].sub.map(x=>
-`<button onclick="filtrar('${x}')">${x}</button>`).join("");
-filtrar(filtro);
+  grupo=nombre;filtro=menuDatos[nombre].sub[0];
+  document.getElementById("titulo").textContent=menuDatos[nombre].nombre;
+  document.getElementById("nav-bebidas").classList.toggle("activo",nombre==="bebidas");
+  document.getElementById("nav-comidas").classList.toggle("activo",nombre==="comidas");
+  subEl.innerHTML=menuDatos[nombre].sub.map(x=>`<button data-sub="${x}" onclick="filtrar('${x}')">${x}</button>`).join("");
+  filtrar(filtro);
 }
-
 function filtrar(nombre){
-filtro=nombre;
-menu.innerHTML=menuDatos[grupo].productos
-.filter(p=>p[1]===nombre)
-.map(p=>`
-<div class="card producto">
-<img src="${imagenes[grupo]}" alt="${p[0]}">
-<div>
-<h3>${p[0]}</h3>
-<small>${p[1]}</small>
-<br>
-<button onclick="agregar('${p[0]}','${p[1]}',${p[2]})">Agregar</button>
-</div>
-<span class="precio">$${p[2]}</span>
-</div>`).join("");
+  filtro=nombre;
+  subEl.querySelectorAll("button").forEach(b=>b.classList.toggle("activo",b.dataset.sub===nombre));
+  const lista=menuDatos[grupo].productos.filter(p=>p[1]===nombre);
+  menuEl.innerHTML=lista.length?lista.map(p=>`
+    <div class="card producto">
+      <img src="${imagenes[grupo]}" alt="${p[0]}" loading="lazy">
+      <div><h3>${p[0]}</h3><small>${p[1]}</small><br><br>
+      <button onclick="agregar('${p[0]}',${p[2]})">Agregar +</button></div>
+      <span class="precio">$${p[2]}</span>
+    </div>`).join(""):'<div class="card">Próximamente en esta sección.</div>';
 }
-
-function agregar(nombre,categoria,precio){
-pedido.push({nombre,categoria,precio});
-actualizar();
+function agregar(nombre,precio){
+  if(!pedido[nombre])pedido[nombre]={nombre,precio,cantidad:0};
+  pedido[nombre].cantidad++;actualizar();
 }
-
-function quitar(i){
-pedido.splice(i,1);
-actualizar();
+function cambiar(nombre,delta){
+  pedido[nombre].cantidad+=delta;
+  if(pedido[nombre].cantidad<=0)delete pedido[nombre];
+  actualizar();
 }
-
+function totalPedido(){return Object.values(pedido).reduce((s,p)=>s+p.precio*p.cantidad,0);}
 function actualizar(){
-carrito.innerHTML=pedido.length
-?pedido.map((p,i)=>`${p.nombre} — $${p.precio}
-<button onclick="quitar(${i})">Quitar</button><br>`).join("")
-:"No hay productos.";
-
-total.textContent="$"+pedido.reduce((s,p)=>s+p.precio,0);
+  const items=Object.values(pedido);
+  carritoEl.innerHTML=items.length?items.map(p=>`
+    <div class="linea"><b>${p.nombre}<br><small>$${p.precio} c/u</small></b>
+    <button class="cant" onclick="cambiar('${p.nombre}',-1)">-</button>
+    <span>${p.cantidad}</span>
+    <button class="cant" onclick="cambiar('${p.nombre}',1)">+</button>
+    <b style="flex:0">$${p.precio*p.cantidad}</b></div>`).join(""):"No hay productos.";
+  totalEl.textContent="$"+totalPedido();
+  const n=items.reduce((s,p)=>s+p.cantidad,0);
+  flotante.style.display=n?"block":"none";
+  flotante.textContent=`Ver pedido (${n}) · $${totalPedido()}`;
 }
-
-tipo.onchange=()=>{
-mesa.placeholder=tipo.value==="mesa"
-?"Número de mesa obligatorio"
-:"Número de mesa opcional";
+tipoEl.onchange=()=>{
+  mesaEl.placeholder=tipoEl.value==="mesa"?"Número de mesa obligatorio":"Número de mesa opcional";
+  mesaEl.style.display=tipoEl.value==="mesa"||mesaQR?"block":"none";
 };
-
 async function enviar(){
-if(!pedido.length){
-mensaje.textContent="Agrega un producto.";
-return;
+  const items=Object.values(pedido);
+  if(!items.length){mensajeEl.textContent="Agrega un producto.";return;}
+  if(tipoEl.value==="mesa"&&!mesaEl.value.trim()){mensajeEl.textContent="Escribe el número de mesa.";mesaEl.focus();return;}
+  btnEnviar.disabled=true;btnEnviar.textContent="Enviando...";
+  const texto=items.map(p=>`${p.cantidad} x ${p.nombre} - $${p.precio*p.cantidad}`).join("\n");
+  try{
+    const r=await fetch(URL+"/rest/v1/pedidos",{method:"POST",
+      headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json","Prefer":"return=minimal"},
+      body:JSON.stringify({table_number:mesaEl.value.trim(),order_type:tipoEl.value,notes:notasEl.value.trim(),total:totalPedido(),status:"nuevo",items_text:texto})});
+    if(!r.ok){mensajeEl.textContent="Error: "+await r.text();return;}
+    mensajeEl.textContent="✅ Pedido enviado correctamente.";
+    pedido={};notasEl.value="";if(!mesaQR)mesaEl.value="";actualizar();
+  }catch(e){mensajeEl.textContent="No se pudo conectar con el servidor.";}
+  finally{btnEnviar.disabled=false;btnEnviar.textContent="Enviar pedido";}
 }
-
-if(tipo.value==="mesa"&&!mesa.value.trim()){
-mensaje.textContent="Escribe el número de mesa.";
-return;
-}
-
-const totalPedido=pedido.reduce((s,p)=>s+p.precio,0);
-
-const productosTexto=pedido.map((p,i)=>
-`${i+1}. ${p.nombre} - $${p.precio}`
-).join("\n");
-
-try{
-const respuesta=await fetch(URL+"/rest/v1/pedidos",{
-method:"POST",
-headers:{
-"apikey":KEY,
-"Authorization":"Bearer "+KEY,
-"Content-Type":"application/json",
-"Prefer":"return=representation"
-},
-body:JSON.stringify({
-table_number:mesa.value.trim(),
-order_type:tipo.value,
-notes:notas.value.trim(),
-total:totalPedido,
-status:"nuevo",
-items_text:productosTexto
-})
-});
-
-if(!respuesta.ok){
-mensaje.textContent="Error: "+await respuesta.text();
-return;
-}
-
-mensaje.textContent="Pedido enviado correctamente.";
-pedido=[];
-actualizar();
-mesa.value="";
-notas.value="";
-
-}catch(error){
-mensaje.textContent="No se pudo conectar con el servidor.";
-}
-}
-
-abrir("bebidas");
-actualizar();
+abrir("bebidas");actualizar();
 </script>
-
 </body>
 </html>
-
